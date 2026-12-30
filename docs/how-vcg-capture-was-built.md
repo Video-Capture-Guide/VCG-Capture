@@ -15,7 +15,7 @@ VCG Capture records analog tape from a USB capture device to lossless HuffYUV AV
 
 I (Video Capture Guide) set the requirements, supplied the devices and tapes, ran every real capture, and checked frames by eye in VirtualDub. The code, the automated tests and the frame-by-frame analysis were done by Claude, Anthropic's AI model, working to my direction. Several of the corrections below began with me looking at a frame and saying the report was wrong.
 
-Versions 0.1 to 0.10.2 were built on 28 and 29 December 2026. All the real-tape results here are NTSC.
+Versions 0.1 to 0.10.3 were built between 28 and 30 December 2026. All the real-tape results here are NTSC.
 
 ## Why build another capture program
 
@@ -198,7 +198,14 @@ The VCR and the tape set the pace of the picture, and the capture device sets th
 | 0.7.2 | Could not open the ATI's sound at all | Several connection methods tried in turn (0.7.3) |
 | 0.7.3 | ATI sound about 45 ms early | Start-up delay measured and allowed for (0.7.4) |
 | 0.7.4 | Blamed channel changes on clock drift | Timing jumps named and listed (0.8) |
+| 0.1 to 0.10.2 | Dropped a third of the frames when the PC's own timer ran slow | Another clock, and proof from the sound (0.10.3) |
 | Before 0.9 | Called a completely blank recording "good" | Blank recordings are reported as a problem (0.9) |
+
+**The slow PC timer.** This is the worst fault we have found, and it was in every version up to 0.10.2. Three GV-USB2 recordings came back with about a third of their frames dropped: 454 of 1,302 in the first. The sound, the number of frames and the Windows clock all said 43 to 44 seconds had passed. The timer used by the app said 28.
+
+Windows measures the speed of that timer once, at start-up. It had recorded 4,899,394 counts a second, where this 3.2 GHz processor should give about 3,125,000. A 20-second test counted 12.75. A restart cleared it.
+
+The app compared the device's time stamps with that timer, decided the device was wrong, and dropped "extra" frames to match. Version 0.10.3 uses Windows' ordinary clock instead. It also has a second witness that needs no PC clock: if the sound's time stamps advance by the length of the sound, and picture and sound agree, the stamps are kept. In simulation it keeps every stamp with the PC clock at 64%, at 150%, and after a sudden 5-second jump. The frames lost in those three recordings could not be recovered.
 
 **The drive stall.** We stalled the drive on purpose for 7 and for 25 seconds. With the new buffer nothing was lost. With the old size, the 7-second stall lost 86 frames. We suspect the original cause was a sleeping drive, but have not proved it.
 
@@ -253,7 +260,7 @@ The difference stayed between 7.6 and 7.7 dB throughout, so it is a fixed gain d
 
 Clipping cannot be fully undone, and in this setup the ATI's sound comes from the capture device itself, where we expect Windows to offer no recording volume. For a loud tape, lower the level between the VCR and the ATI, or use the GV-USB2.
 
-Limits: this is one tape and one unit of each device. We did not note the GV-USB2's recording volume in Windows. If it was below 100%, part of the difference comes from that setting.
+Limits: this is one tape and one unit of each device. We first suspected the GV-USB2's recording volume in Windows, but on this PC Windows has none for it.
 
 ## How this compares with VirtualDub
 
@@ -309,7 +316,7 @@ A frame TBC still matters. Software can account for bad timing. It cannot repair
 
 Every version runs against simulated tapes with known faults: lost frames, clock drift, jitter, signal loss, late packets, stalled drives and frozen pictures. An early hour-long simulation had a worst sync error of 27 ms, less than one frame. When the engine was extended in 0.8, the default mode was compared with 0.7.4 on 60 simulated tapes and gave identical picture and sound decisions. Versions 0.9 and 0.10 were compared with 0.8.3 in the same way, with the same result.
 
-Simulations catch regressions. Every bug in the table above except the blank recording was found with real tape.
+Simulations catch regressions. Every bug in the table above except the blank recording was found with a real capture.
 
 ## Version history
 
@@ -329,12 +336,14 @@ Simulations catch regressions. Every bug in the table above except the blank rec
 | 0.9 | New name, six-step wizard, blank-recording warning |
 | 0.10 | PAL and SECAM, recording volume control |
 | 0.10.1 | GV-USB2 sound correction raised from 80 to 105 ms |
-| 0.10.2 | More reliable search for the recording volume, version in the title bar, About page |
+| 0.10.2 | Another search for the recording volume, version in the title bar, About page |
+| 0.10.3 | No longer relies on the PC's fast timer; keeps time stamps that prove themselves; warns about a wrong timer |
 
 ## Still to prove
 
 - The 105 ms GV-USB2 correction on a second unit. One recording has confirmed it on ours.
-- The recording volume slider with a real device. In its first test, with the GV-USB2, version 0.10.1 found no volume control. Version 0.10.2 asks Windows for the device by number instead of by name, and has not been tried with a GV-USB2 yet.
+- The protection against a wrong PC timer, on a PC that has the fault. So far it is simulated.
+- The recording volume slider with a real device. It has nothing to control with the GV-USB2 or ATI 600 on our PC: the first is not listed as a recording device in Windows, and the second's sound comes from the capture device itself.
 - Sound resampling on a real tape, ideally through a frame TBC.
 - The six-hour tape's disturbed stretches, by capturing them again with the other device and comparing frame by frame.
 - PAL and SECAM on a real device, including the field order.

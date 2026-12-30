@@ -1,7 +1,7 @@
 [Setup]
 AppId={{7E1B6C52-0B7B-4C39-9A53-6B0C5C2B4E10}
 AppName=VCG Capture
-AppVersion=0.10.2
+AppVersion=0.10.3
 DefaultDirName={localappdata}\Programs\VCG Capture
 DefaultGroupName=VCG Capture
 DisableProgramGroupPage=yes

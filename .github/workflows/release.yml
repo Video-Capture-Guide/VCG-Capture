@@ -2,8 +2,8 @@
 # can put a program on the releases page, and it runs the same tests first.
 #
 # Usage:
-#   git tag v0.10.2
-#   git push origin v0.10.2
+#   git tag v0.10.3
+#   git push origin v0.10.3
 #
 # Versions below 1.0 are marked as pre-releases.
 name: Release

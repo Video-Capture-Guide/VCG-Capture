@@ -8,7 +8,7 @@ or drops, with the time, the frame number and the cause.
 
 ![Where VCG Capture fits: analog media, VCG Capture, interlaced file, VCG Deinterlacer, progressive output](src/Assets/splash.png)
 
-> **Test version 0.10.2.** It has been used on real tapes with two devices, on
+> **Test version 0.10.3.** It has been used on real tapes with two devices, on
 > one Windows 7 PC, in NTSC. [What has been tested](#what-has-been-tested) says
 > what is proven and what is not. Make a short recording and check it before
 > you trust it with a tape that matters.
@@ -146,12 +146,14 @@ recording volume. It is the same volume as in the Windows sound settings. Set it
 on a loud part of the tape: distortion cannot be repaired later, while quiet
 sound can be raised in an editor.
 
-When the sound comes from the capture device itself, as it usually does with the
+With both devices we tested there is no slider, only the meter. When the sound
+comes from the capture device itself, as it usually does with the
 ATI TV Wonder 600 USB, Windows has no volume for it and the slider is not shown.
 
-In 0.10.1 the slider was missing with a real GV-USB2. Version 0.10.2 looks for
-the volume in a more reliable way, but this has not been tried with a GV-USB2
-yet. If it is still missing, the report says why under "Sound level control".
+The slider is not shown for the GV-USB2 either. On our Windows 7 PC its sound is
+not listed as a Windows recording device, so there is no volume to change. If a
+tape is too loud, lower the level before it reaches the GV-USB2. The report says
+what was found under "Sound level control".
 
 ## Sync settings
 
@@ -250,6 +252,20 @@ seconds of video. While a device is connected and nothing is recording, the app
 also writes a tiny temporary file once a minute so the drive does not go to
 sleep. The report's "Longest wait for the drive" shows the worst pause.
 
+### If the PC's own timer is wrong
+
+Windows has a fast timer that many programs rely on. It measures that timer's
+speed once, when the PC starts, and it can get it wrong. On our Windows 7 PC it
+once ran at 64% of its real speed, and versions up to 0.10.2 then dropped about a
+third of the frames.
+
+Since 0.10.3 the app no longer uses that timer. It also keeps the device's time
+stamps when they prove themselves: they advance by the length of the sound, and
+picture and sound agree. The app still checks the timer. If it is wrong you see a
+warning before you record, because other capture programs may be affected.
+Restarting the PC cleared it for us. The report's "PC timer check" line shows the
+result.
+
 ## If the sound does not open
 
 The app tries several ways, and both places a device may offer its sound. For
@@ -264,7 +280,8 @@ sound details.txt", says what the device answered.
 | Recording and the level check, NTSC, Windows 7 | Real tapes, on both devices |
 | A six-hour EP tape | Real tape, ATI 600. Sync still good at the end, judged by eye |
 | Sound delay | Filmed and measured, on both devices |
-| Recording volume slider, as fixed in 0.10.2 | Not yet tried with a real GV-USB2 |
+| Protection against a wrong PC timer (0.10.3) | Simulated only. The fault itself was real |
+| Recording volume slider | Not available with either tested device |
 | Expert sync settings, including stretching the sound | Simulated tapes only |
 | PAL and SECAM | Simulated tapes only |
 | Combine Recordings | Simulated tapes only |

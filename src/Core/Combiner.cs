@@ -152,9 +152,9 @@ namespace EasyTapeCapture.Core
             string names = ""; foreach (AviReader x in r) names += (names == "" ? "" : ", ") + Short(x.Path);
             try
             {
-                using (AviWriter w = new AviWriter(output, Recorder.W, Recorder.H, Recorder.Rate, Recorder.Scale, enc.ExtraData, ra.AudioRate, Math.Max(1, ra.Channels), "INAM", System.IO.Path.GetFileNameWithoutExtension(output), "ISFT", "VCG Capture 0.10.2", "ICMT", "Combined from: " + names))
+                using (AviWriter w = new AviWriter(output, Recorder.W, Recorder.H, Recorder.Rate, Recorder.Scale, enc.ExtraData, ra.AudioRate, Math.Max(1, ra.Channels), "INAM", System.IO.Path.GetFileNameWithoutExtension(output), "ISFT", "VCG Capture 0.10.3", "ICMT", "Combined from: " + names))
                 {
-                    int ac = 0; long sent = 0; System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew(); int checkpoint = 0;
+                    int ac = 0; long sent = 0; PcWatch clock = PcWatch.StartNew(); int checkpoint = 0;
                     for (int i = 0; i < frames; i++)
                     {
                         if (Pause) { clock.Stop(); Hold(); clock.Start(); }

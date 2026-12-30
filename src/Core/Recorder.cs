@@ -34,10 +34,10 @@ namespace EasyTapeCapture.Core
         readonly Queue<Item> _q = new Queue<Item>(); readonly Stack<byte[]> _pool = new Stack<byte[]>();
         readonly object _lock = new object(); readonly Thread _t; bool _stop; int _queuedVideo, _busyLost;
         readonly HuffYuvEncoder _enc = new HuffYuvEncoder(W, H); readonly byte[] _buf; readonly AviWriter _avi;
-        readonly Stopwatch _clock = Stopwatch.StartNew(); double _lastCheck; int _lastLen;
+        readonly PcWatch _clock = PcWatch.StartNew(); double _lastCheck; int _lastLen;
         public readonly SyncEngine Sync; public readonly RecordOptions Options; public readonly DateTime Started = DateTime.Now;
         readonly StreamWriter _live; public Action<SyncEvent> OnEvent;
-        public Exception Error; public bool Blank; /* the screen was even from start to end */ public long BusyLostTotal; public int DeviceReportedDrops = -1; public string StopReason = "Stopped by you", TimingNote = "", PathNote = "";
+        public Exception Error; public bool Blank; /* the screen was even from start to end */ public long BusyLostTotal; public int DeviceReportedDrops = -1; public string StopReason = "Stopped by you", TimingNote = "", PathNote = ""; readonly TimerCheck _timers = new TimerCheck(); public double TimerSpeed; /* of the PC's fast timer; 1 is right */
         int _peak; long _clipped, _audioSamples;
         public int Peak { get { return _peak; } }
         public double ClippedPercent { get { return _audioSamples == 0 ? 0 : 100.0 * _clipped / _audioSamples; } }
@@ -50,7 +50,7 @@ namespace EasyTapeCapture.Core
         {
             Options = o; _buf = new byte[_enc.MaxFrameBytes];
             _avi = new AviWriter(o.Path, W, H, Rate, Scale, _enc.ExtraData, o.AudioRate, o.Channels,
-                "INAM", o.TapeName, "ICRD", Started.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), "ISFT", "VCG Capture 0.10.2", "ICMT", "Device: " + o.Device + ". TV standard: " + StandardName + ". Levels: " + o.Levels + ".");
+                "INAM", o.TapeName, "ICRD", Started.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), "ISFT", "VCG Capture 0.10.3", "ICMT", "Device: " + o.Device + ". TV standard: " + StandardName + ". Levels: " + o.Levels + ".");
             Sync = new SyncEngine(this, o.Timing.Effective(o.BuiltInSound), Fps, o.AudioRate, o.Channels, o.AudioDelayMs);
             // The frame log is also written live, so it survives a crash.
             _live = new StreamWriter(new DiskStream(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(o.Path), System.IO.Path.GetFileNameWithoutExtension(o.Path)) + "_frames.csv", FileMode.Create), new System.Text.UTF8Encoding(true));
@@ -111,6 +111,6 @@ namespace EasyTapeCapture.Core
         void IFrameSink.Audio(byte[] p, int off, int len) { _avi.WriteAudio(p, off, len); }
         void IFrameSink.Release(VideoFrame f) { lock (_lock) _pool.Push(f.Data); }
 
-        public void Stop() { lock (_lock) { _stop = true; Monitor.PulseAll(_lock); } _t.Join(); }
+        public void Stop() { TimerSpeed = _timers.Speed; lock (_lock) { _stop = true; Monitor.PulseAll(_lock); } _t.Join(); }
     }
 }

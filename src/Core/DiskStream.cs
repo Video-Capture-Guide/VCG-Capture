@@ -25,7 +25,7 @@ namespace EasyTapeCapture.Core
         { _f = new FileStream(path, mode, FileAccess.Write, FileShare.Read, 4096); _t = new Thread(Run); _t.IsBackground = true; _t.Name = "Drive"; _t.Priority = ThreadPriority.AboveNormal; _t.Start(); }
 
         /// <summary>The longest single wait for the drive, in seconds, including one still going on.</summary>
-        public double LongestWait { get { lock (_lock) return Math.Max(_longest, _busySince == 0 ? 0 : (Stopwatch.GetTimestamp() - _busySince) / (double)Stopwatch.Frequency); } }
+        public double LongestWait { get { lock (_lock) return Math.Max(_longest, _busySince == 0 ? 0 : (PcWatch.GetTimestamp() - _busySince) / (double)PcWatch.Frequency); } }
         public long PeakQueued { get { lock (_lock) return _peak; } }
         public override bool CanRead { get { return false; } } public override bool CanSeek { get { return true; } } public override bool CanWrite { get { return true; } }
         public override long Length { get { return _length; } }
@@ -73,7 +73,7 @@ namespace EasyTapeCapture.Core
         {
             while (true)
             {
-                Op o; lock (_lock) { while (_q.Count == 0 && !_end) Monitor.Wait(_lock); if (_q.Count == 0) return; o = _q.Dequeue(); _busySince = Stopwatch.GetTimestamp(); }
+                Op o; lock (_lock) { while (_q.Count == 0 && !_end) Monitor.Wait(_lock); if (_q.Count == 0) return; o = _q.Dequeue(); _busySince = PcWatch.GetTimestamp(); }
                 Exception bad = null;
                 try
                 {
@@ -85,7 +85,7 @@ namespace EasyTapeCapture.Core
                 catch (Exception e) { bad = e; }
                 lock (_lock)
                 {
-                    _longest = Math.Max(_longest, (Stopwatch.GetTimestamp() - _busySince) / (double)Stopwatch.Frequency); _busySince = 0; _queued -= o.Len;
+                    _longest = Math.Max(_longest, (PcWatch.GetTimestamp() - _busySince) / (double)PcWatch.Frequency); _busySince = 0; _queued -= o.Len;
                     if (o.Data != null && o.Data.Length == Block && _pool.Count < 8) _pool.Push(o.Data);
                     if (bad != null) { _error = bad; _q.Clear(); _queued = 0; } Monitor.PulseAll(_lock); if (bad != null) return;
                 }

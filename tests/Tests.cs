@@ -232,14 +232,15 @@ static class Tests
     static double Stamp(double start, double picDelay, double soundDelay, double block, double jitter, int kind, out bool pc, out bool same)
     {
         EasyTapeCapture.Capture.StartDelay d = new EasyTapeCapture.Capture.StartDelay(); EasyTapeCapture.Capture.StampTimer v = new EasyTapeCapture.Capture.StampTimer(d, true), a = new EasyTapeCapture.Capture.StampTimer(d, false);
-        Random r = new Random(4); double sv = 0, sa = 0, lo = 1e9, hi = -1e9; int nv = 0, na = 0, iv = 0, ia = 0;
+        Random r = new Random(4); double worst = 0, sv = 0, sa = 0, lo = 1e9, hi = -1e9; int nv = 0, na = 0, iv = 0, ia = 0;
         while (iv < 3000)
         {
             double tv = iv / Recorder.Fps, ta = ia * block; bool pic = tv + picDelay <= ta + soundDelay; double ev = pic ? tv : ta;
             double now = start + ev + (pic ? picDelay : soundDelay) + r.NextDouble() * jitter; if (ev < 0.3 && kind == 1) now = Math.Max(now, start + 0.35); // the first ones arrive in a bunch
-            bool ok = kind != 2; double stamp = kind == 3 ? 0 : ev, arrival = pic ? now : now - block, t = pic ? v.Time(ok, stamp, arrival) : a.Time(ok, stamp, arrival);
+            if (kind == 4 || kind == 6 || kind == 7) now *= 0.636; else if (kind == 5) now *= 1.5; else if (kind == 8 && ev > 60) now += 5; // this PC's clock is wrong, or jumps
+            bool ok = kind != 2; double stamp = kind == 3 || kind == 6 || kind == 7 && pic ? 0 : ev, arrival = pic ? now : now - block, t = pic ? v.Time(ok, stamp, arrival, 0) : a.Time(ok, stamp, arrival, block); worst = Math.Max(worst, Math.Abs(t - ev));
             if (pic) iv++; else ia++;
-            if (ev > 10) { double e = t - ev; if (pic) { sv += e; nv++; } else { sa += e; na++; } if (kind < 2) { lo = Math.Min(lo, e); hi = Math.Max(hi, e); } }
+            if (ev > (kind == 4 || kind == 5 ? 1 : 10)) { double e = t - ev; if (pic) { sv += e; nv++; } else { sa += e; na++; } if (kind < 2 || kind == 4 || kind == 5 || kind == 8) { lo = Math.Min(lo, e); hi = Math.Max(hi, e); } }
         }
         pc = v.UseArrival; same = hi - lo < 1e-6; return (sa / na - sv / nv) * 1000;
     }
@@ -251,6 +252,16 @@ static class Tests
         x = Stamp(0, 0.02, 0.068, 0.05, 0.004, 0, out pc, out same); Check("Quick start like the GV-USB2: nothing changes", !pc && same && Math.Abs(x) < 0.01, x.ToString("0.0") + " ms");
         x = Stamp(1.6, 0.023, 0.049, 0.032, 0.004, 2, out pc, out same); Check("No time stamps: timed by this PC", pc && Math.Abs(x) < 40, x.ToString("0.0") + " ms");
         x = Stamp(1.6, 0.023, 0.049, 0.032, 0.004, 3, out pc, out same); Check("Stamps that stand still: timed by this PC", pc && Math.Abs(x) < 40, x.ToString("0.0") + " ms");
+        // The real fault of 29 December 2026: the PC's timer ran at 64% and good frames were dropped.
+        x = Stamp(0, 0.02, 0.068, 0.05, 0.004, 4, out pc, out same); Check("PC clock at 64%: the device's time stamps are kept", !pc && same && Math.Abs(x) < 0.01, x.ToString("0.0") + " ms");
+        x = Stamp(1.6, 0.023, 0.049, 0.032, 0.004, 4, out pc, out same); Check("PC clock at 64%, slow start like the ATI 600", !pc && same && Math.Abs(x) < 0.01, x.ToString("0.0") + " ms");
+        x = Stamp(0, 0.02, 0.068, 0.05, 0.004, 5, out pc, out same); Check("PC clock at 150%: the device's time stamps are kept", !pc && same && Math.Abs(x) < 0.01, x.ToString("0.0") + " ms");
+        x = Stamp(0, 0.02, 0.068, 0.05, 0.004, 8, out pc, out same); Check("PC clock jumps 5 seconds: nothing changes", !pc && same && Math.Abs(x) < 0.01, x.ToString("0.0") + " ms");
+        Stamp(0, 0.02, 0.068, 0.05, 0.004, 6, out pc, out same); Check("PC clock at 64% and stamps that stand still: the stamps are not trusted", pc, "");
+        Stamp(0, 0.02, 0.068, 0.05, 0.004, 7, out pc, out same); Check("Only the picture's stamps stand still: they are not trusted", pc, "");
+        PcWatch w = PcWatch.StartNew(); Stopwatch fast = Stopwatch.StartNew(); TimerCheck c = new TimerCheck(); System.Threading.Thread.Sleep(3200); double p = w.Elapsed.TotalSeconds, f = fast.Elapsed.TotalSeconds;
+        Check("The app's clock keeps time with this PC's fast timer", Math.Abs(p - f) < 0.03 && !TimerCheck.IsWrong(c.Speed), p.ToString("0.000") + " s and " + f.ToString("0.000") + " s");
+        Check("A timer at 64% is reported, 1% is not, too short is not", TimerCheck.IsWrong(0.636) && !TimerCheck.IsWrong(1.01) && !TimerCheck.IsWrong(0) && TimerCheck.Describe(0.636).Contains("64%"), "");
     }
     [STAThread] static int Main(string[] args)
     { if (Environment.GetEnvironmentVariable("ETC_STD") == "pal") Recorder.Use(TvStandard.Pal);

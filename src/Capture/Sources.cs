@@ -36,11 +36,11 @@ namespace EasyTapeCapture.Capture
     public sealed class DeviceSource : ISource
     {
         public event VideoArrived Video; public event AudioArrived Audio;
-        readonly List<object> _com = new List<object>(); readonly Stopwatch _clock = new Stopwatch();
+        readonly List<object> _com = new List<object>(); readonly PcWatch _clock = new PcWatch();
         IMediaControl _control; IMediaEvent _events; IBaseFilter _filter; ICaptureGraphBuilder2 _builder; IGraphBuilder _graph; IAMAnalogVideoDecoder _decoder; IAMDroppedFrames _drops; IAMCrossbar _xbar;
         Grab _vg, _ag; StartDelay _start = new StartDelay(); bool _lost; string _name; int _rate, _channels;
         public string Name { get { return _name; } } public int AudioRate { get { return _rate; } } public int Channels { get { return _channels; } }
-        public string TimingNote { get { return (_vg.UseArrival ? "Picture: timed by this PC. " : "Picture: timed by the device. ") + (_ag == null ? "" : _ag.UseArrival ? "Sound: timed by this PC." : "Sound: timed by the device.") + string.Format(System.Globalization.CultureInfo.InvariantCulture, " Average delay after the time stamp: picture {0:0} ms", _vg.Delay * 1000) + (_ag == null ? "." : string.Format(System.Globalization.CultureInfo.InvariantCulture, ", sound {0:0} ms in blocks of {1:0} ms.", _ag.Delay * 1000, _ag.Span * 1000)) + (_start.Seconds == 0 ? "" : string.Format(System.Globalization.CultureInfo.InvariantCulture, " The device started {0:0.0} s late, which was allowed for.", _start.Seconds)) + _soundNote; } }
+        public string TimingNote { get { return (_vg.UseArrival ? "Picture: timed by this PC. " : "Picture: timed by the device. ") + (_ag == null ? "" : _ag.UseArrival ? "Sound: timed by this PC." : "Sound: timed by the device.") + string.Format(System.Globalization.CultureInfo.InvariantCulture, " Average delay after the time stamp: picture {0:0} ms", _vg.Delay * 1000) + (_ag == null ? "." : string.Format(System.Globalization.CultureInfo.InvariantCulture, ", sound {0:0} ms in blocks of {1:0} ms.", _ag.Delay * 1000, _ag.Span * 1000)) + (_start.Seconds == 0 ? "" : string.Format(System.Globalization.CultureInfo.InvariantCulture, " The device started {0:0.0} s late, which was allowed for.", _start.Seconds)) + (_vg.Overruled || _ag != null && _ag.Overruled ? " This PC's clock disagreed with the device. The device's time stamps proved right and were kept." : "") + _soundNote; } }
 
         string _path = ""; public string PathNote { get { return _path; } }
         /// <summary>Walks back from our grabber to the device and names whatever is in between.</summary>
@@ -358,7 +358,7 @@ namespace EasyTapeCapture.Capture
 
         sealed class Grab : ISampleGrabberCB
         {
-            public ISampleGrabber Grabber; public IBaseFilter Sink; public DeviceSource Owner; public bool Swap, IsVideo; public StampTimer Timer; public bool UseArrival { get { return Timer.UseArrival; } } public double Delay, Span; int _seen; byte[] _buf = new byte[0]; int _bytesPerSec = 1;
+            public ISampleGrabber Grabber; public IBaseFilter Sink; public DeviceSource Owner; public bool Swap, IsVideo; public StampTimer Timer; public bool UseArrival { get { return Timer.UseArrival; } } public bool Overruled { get { return Timer.Overruled; } } public double Delay, Span; int _seen; byte[] _buf = new byte[0]; int _bytesPerSec = 1;
             public void CheckVideo()
             {
                 MediaType t = new MediaType(); Ok(Grabber.GetConnectedMediaType(t), "The picture format could not be read."); int o = t.Format == Ids.VideoInfo2 ? 72 : 48;
@@ -380,7 +380,7 @@ namespace EasyTapeCapture.Capture
                     IntPtr p; int len = s.GetActualDataLength(); long a, b; bool ok = s.GetTime(out a, out b) >= 0; if (s.GetPointer(out p) < 0 || len <= 0) return 0;
                     double arrival = IsVideo ? now : now - (double)len / _bytesPerSec, time = a / 1e7;
                     if (ok) { _seen = Math.Min(_seen + 1, 300); Delay += (now - time - Delay) / _seen; if (!IsVideo) Span += ((double)len / _bytesPerSec - Span) / _seen; } // for the report only
-                    time = Timer.Time(ok, time, arrival);
+                    time = Timer.Time(ok, time, arrival, IsVideo ? 0 : (double)len / _bytesPerSec);
                     if (IsVideo)
                     {
                         if (len < Recorder.FrameBytes) return 0;
@@ -423,7 +423,7 @@ namespace EasyTapeCapture.Capture
         public void Start() { _t = new Thread(Run); _t.IsBackground = true; _t.Start(); }
         void Run()
         {
-            Stopwatch w = Stopwatch.StartNew(); byte[] v = new byte[Recorder.FrameBytes], a = new byte[1920 * 4]; int f = 0; long n = 0; int tall = Recorder.H; Random r = new Random(); byte[] noise = new byte[4096]; r.NextBytes(noise);
+            PcWatch w = PcWatch.StartNew(); byte[] v = new byte[Recorder.FrameBytes], a = new byte[1920 * 4]; int f = 0; long n = 0; int tall = Recorder.H; Random r = new Random(); byte[] noise = new byte[4096]; r.NextBytes(noise);
             byte[] bars = { 180, 162, 131, 112, 84, 65, 45, 38 }, cb = { 128, 44, 156, 72, 184, 100, 212, 128 }, cr = { 128, 142, 44, 58, 198, 212, 114, 128 };
             while (!_stop)
             {

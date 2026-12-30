@@ -1,4 +1,4 @@
-## VCG Capture 0.10.2, first public test version
+## VCG Capture 0.10.3, test version
 
 Records VHS, Hi8 and other analog tapes from a USB capture device to a lossless
 file, and logs every frame it inserts or drops.
@@ -7,16 +7,22 @@ file, and logs every frame it inserts or drops.
 GV-USB2 and the ATI TV Wonder 600 USB, on one Windows 7 PC with NTSC tapes.
 Make a short recording and check it before you trust it with a tape that matters.
 
-**New in 0.10.2**
+**New in 0.10.3: please do not use an older version**
 
-- The recording volume for devices such as the GV-USB2 is found in a more
-  reliable way. In 0.10.1 the slider was missing. The fix has not been tried
-  with a real GV-USB2 yet.
-- The version number is in the title bar, and there is an About page.
+- **Fixed: good frames dropped when the PC's own timer was wrong.** Windows
+  measures the speed of one of its timers when the PC starts, and can get it
+  wrong. On our PC it ran at 64%, and the app dropped about a third of the
+  frames. The app now uses a different clock, and keeps the device's time stamps
+  when picture and sound show that they are right. This is tested with a
+  simulated slow timer.
+- The app checks that timer and warns you before you record, because other
+  capture programs may be affected. Restarting the PC cleared it for us.
+- The report no longer blames the VCR when the fault is in the timing.
 
 **Not yet proven on real equipment:** PAL and SECAM, stretching the sound to
 match the picture, and combining several captures of one tape. These have only
-been tested with simulated tapes.
+been tested with simulated tapes. The sound level slider is not available with
+the GV-USB2 or the ATI TV Wonder 600 USB; the meter works with both.
 
 ### Which file do I want?
 

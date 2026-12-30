@@ -55,7 +55,7 @@ namespace EasyTapeCapture.UI
         WriteableBitmap _bmp = NewBitmap(); static WriteableBitmap NewBitmap() { return new WriteableBitmap(720, Recorder.H / 2, 96, 96, PixelFormats.Bgr32, null); } readonly byte[] _rgb = new byte[720 * Recorder.MaxH / 2 * 4];
         readonly byte[] _shot = new byte[Recorder.MaxFrameBytes]; int _shotReady; // 0 = capture thread may fill it, 1 = window may show it
         readonly Dictionary<string, string> _set = new Dictionary<string, string>(); List<DeviceInfo> _videos = new List<DeviceInfo>(), _audios = new List<DeviceInfo>();
-        readonly LevelsPanel _levels; readonly ScrollViewer _setupPage, _levelsPage; readonly Stopwatch _time = Stopwatch.StartNew();
+        readonly LevelsPanel _levels; readonly ScrollViewer _setupPage, _levelsPage; readonly PcWatch _time = PcWatch.StartNew();
         ISource _src; volatile Recorder _rec; volatile Speaker _speaker; volatile bool _signal = true; volatile int _pl, _pr; long _lastVideo; volatile bool _flat; bool _loading = true, _stopping; string _report, _folderPath;
         readonly AdvancedPanel _advanced; Timing _timing = Timing.Basic(); int _step = 1; bool _fixing; string _levelsBy = "", _hint = ""; // _step: 1 device, 2 brightness, 3 sync, 4 file name, 5 stop time, 6 record. _fixing: came back from step 6 to change one thing
         readonly InputFinder _find = new InputFinder(); bool _finished, _stalled, _sawPicture, _notFlat, _doneOk, _showDetails; double _pictureAt, _soundAt; int _loudest, _lateIns, _lateDrop; string _problem, _doneHead, _doneText, _doneFile;
@@ -314,7 +314,7 @@ namespace EasyTapeCapture.UI
         void SwitchInput() { bool was = _loading, s = _sVideo.IsChecked == true; _loading = true; _sVideo.IsChecked = !s; _composite.IsChecked = s; _loading = was; Connect(); }
 
         static SolidColorBrush Rgb(int c) { return new SolidColorBrush(Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c)); }
-        enum Mood { Info, Good, Warn, Bad } Mood _mood;
+        enum Mood { Info, Good, Warn, Bad } Mood _mood; readonly TimerCheck _timers = new TimerCheck(); bool _timerWrong;
         void Say(Mood m, string head, string sub)
         {
             int[] back = { 0xDCE8FA, 0xDDF3E6, 0xFFF1CC, 0xFBE3E1 }, ink = { 0x0B3C85, 0x12593A, 0x6B4700, 0x8A1C13 }, mark = { 0x1F5FBF, 0x1A7F4B, 0xB07A00, 0xB42318 }; int i = (int)m;
@@ -357,6 +357,7 @@ namespace EasyTapeCapture.UI
                 else if (_levels.Waiting) Say(Mood.Info, "Before you record, let's set the brightness and contrast.", "Press Play on the VCR. The app will start by itself.");
                 else if (_levels.TapeStopped) Say(Mood.Warn, "The tape stopped", "Press Play to continue.");
                 else if (_levels.Checking) Say(Mood.Info, "Setting brightness and contrast. " + _levels.SecondsLeft + " seconds left.", "Keep the tape playing. The picture may flicker; this is normal.");
+                else if (_timerWrong && _signal && (_step == 1 || _step == 6)) Say(Mood.Warn, "One of this PC's timers is running at the wrong speed", "Restart the PC before you capture. VCG Capture is built to cope, but other capture programs may drop frames.");
                 else if (_step > 1 && _levels.IsSet) Say(Mood.Good, "The brightness and contrast are set.", go);
                 else if (!_signal && _find.State == InputFinder.Step.Failed) { Say(Mood.Bad, "No signal on either input", Check); again = true; }
                 else if (!_signal && !(_find.State >= InputFinder.Step.Found && _levels.FromBefore)) { Say(Mood.Bad, "No signal on " + here, Check); again = _src.CanSwitch; }
@@ -395,7 +396,7 @@ namespace EasyTapeCapture.UI
 
         void OnVideo(byte[] d, double t)
         {
-            Recorder r = _rec; if (r != null) r.PushVideo(d, t, _signal); Interlocked.Exchange(ref _lastVideo, Stopwatch.GetTimestamp());
+            Recorder r = _rec; if (r != null) r.PushVideo(d, t, _signal); Interlocked.Exchange(ref _lastVideo, PcWatch.GetTimestamp());
             // Shown as soon as it arrives. A timer cannot keep step with the tape and skips frames. Recording goes first: when frames are waiting to be saved, the preview gives way.
             if ((r == null || r.Waiting < 10) && Thread.VolatileRead(ref _shotReady) == 0) { Buffer.BlockCopy(d, 0, _shot, 0, d.Length); Thread.VolatileWrite(ref _shotReady, 1); Window.Dispatcher.BeginInvoke(DispatcherPriority.Render, _draw); }
         }
@@ -450,7 +451,7 @@ namespace EasyTapeCapture.UI
 
         void Tick()
         {
-            if (_src == null) { Stage(); return; } double idle = _lastVideo == 0 ? 0 : (Stopwatch.GetTimestamp() - Interlocked.Read(ref _lastVideo)) / (double)Stopwatch.Frequency;
+            if (_rec == null) _timerWrong = _timers.Wrong; if (_src == null) { Stage(); return; } double idle = _lastVideo == 0 ? 0 : (PcWatch.GetTimestamp() - Interlocked.Read(ref _lastVideo)) / (double)PcWatch.Frequency;
             bool? sig = _src.HasSignal(); _signal = sig ?? true; bool stalled = _stalled = idle > 2, lost = _src.Lost();
             Recorder r = _rec; if (lost && r == null) { Close(); _message.Text = "Plug it back in, then press Try again."; _problem = "The capture device was unplugged"; Stage(); return; }
             if (r == null)
