@@ -1,3 +1,5 @@
+<img src="src/Assets/logo.png" alt="VCG Capture logo" width="128">
+
 # VCG Capture
 
 A Windows app for recording VHS, Hi8 and other analog tapes from a USB capture
