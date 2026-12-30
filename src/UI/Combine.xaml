@@ -1,0 +1,28 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Combine Recordings" Width="600" Height="560" MinWidth="520" MinHeight="520" Background="#F4F6F9" FontFamily="Segoe UI" FontSize="13" Foreground="#1C2430" SnapsToDevicePixels="True" WindowStartupLocation="CenterScreen">
+ <Window.Resources>
+  <Style TargetType="Button"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#C5CDD8"/><Setter Property="Foreground" Value="#1C2430"/><Setter Property="Padding" Value="10,5"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#1F5FBF"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="Card" TargetType="RadioButton"><Setter Property="Margin" Value="0,0,0,6"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton"><Border x:Name="b" Background="White" BorderBrush="#C5CDD8" BorderThickness="2" CornerRadius="5" Padding="8,6">
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Ellipse x:Name="o" Width="16" Height="16" Stroke="#8A95A5" StrokeThickness="2" Fill="White" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,1,0,0"/><Ellipse x:Name="d" Width="8" Height="8" Fill="White" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,5,0,0" Visibility="Hidden"/>
+      <ContentPresenter Grid.Column="1"/></Grid></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#8FB0E0"/></Trigger>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#DCE8FA"/><Setter TargetName="b" Property="BorderBrush" Value="#1F5FBF"/><Setter TargetName="o" Property="Fill" Value="#1F5FBF"/><Setter TargetName="o" Property="Stroke" Value="#1F5FBF"/><Setter TargetName="d" Property="Visibility" Value="Visible"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#0B3C85"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.6"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+ </Window.Resources>
+ <DockPanel Margin="16">
+  <TextBlock DockPanel.Dock="Top" FontSize="18" FontWeight="SemiBold" Text="Combine recordings of the same tape"/>
+  <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,10" Foreground="#5B6675" Text="Choose two or three recordings of the same tape. They do not need to start at the same moment: the app finds matching pictures and skips blank parts. Your recordings are not changed. You can record another tape meanwhile: combining pauses until that recording ends."/>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><Button x:Name="Start" Content="Combine" Width="120" Height="38" Background="#1F5FBF" BorderBrush="#1A4F9F" Foreground="White" FontWeight="SemiBold" FontSize="15"/><Button x:Name="OpenReport" DockPanel.Dock="Right" Content="Open report" Height="38" Visibility="Collapsed"/><TextBlock/></DockPanel>
+  <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0"><ProgressBar x:Name="Bar" Height="6" Maximum="1" Visibility="Hidden"/><TextBlock x:Name="Text" Margin="0,6,0,0" TextWrapping="Wrap" MinHeight="52"/></StackPanel>
+  <StackPanel x:Name="Options" DockPanel.Dock="Bottom" Margin="0,12,0,0">
+   <RadioButton x:Name="Repair" Style="{StaticResource Card}" GroupName="m" IsChecked="True"><TextBlock TextWrapping="Wrap"><Bold>Restore missing frames only</Bold> (recommended)<LineBreak/><Run Foreground="#5B6675" Text="No noise reduction. Every other frame stays exactly as it was in the best capture."/></TextBlock></RadioButton>
+   <RadioButton x:Name="Full" Style="{StaticResource Card}" GroupName="m"><TextBlock TextWrapping="Wrap"><Bold>Restore missing frames and reduce noise</Bold><LineBreak/><Run Foreground="#5B6675" Text="Restores the same frames, then blends the captures together on every frame. Less noise and fewer glitches, but it can soften the picture."/></TextBlock></RadioButton>
+  </StackPanel>
+  <StackPanel x:Name="Buttons" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0"><Button x:Name="Add" Content="Add recordings..." Margin="0,0,6,0"/><Button x:Name="Remove" Content="Remove"/></StackPanel>
+  <ListBox x:Name="Files" BorderBrush="#D5DBE4" Background="White" MinHeight="70"/>
+ </DockPanel>
+</Window>

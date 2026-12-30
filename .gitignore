@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+
+# Packages and test captures. The captures sit here because that is where they
+# are convenient to run against, and they come to about 100 GB.
+dist/
+*.avi
+*.zip
+*.exe
+*_report.html
+*_frames.csv
+
+# Working files: design drafts, source artwork and unposted text.
+design/
+VCGCapture_Logo.jpg
+docs/clap-test-gvusb2.png
+docs/videohelp-*.txt

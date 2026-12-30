@@ -1,0 +1,69 @@
+# Publish a release when a version tag is pushed. This is the only thing that
+# can put a program on the releases page, and it runs the same tests first.
+#
+# Usage:
+#   git tag v0.10.2
+#   git push origin v0.10.2
+#
+# Versions below 1.0 are marked as pre-releases.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag must match the version in the project and the installer
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "<Version>$v</Version>" src/EasyTapeCapture.csproj
+          grep -q "^AppVersion=$v" installer.iss
+
+      - name: Tests
+        shell: bash
+        run: bash tests/run.sh
+
+      - name: Build
+        run: dotnet build src -c Release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $d = "dist/VCGCapture-$v-portable"
+          New-Item -ItemType Directory -Force "$d/docs" | Out-Null
+          Copy-Item src/bin/Release/net35/VCGCapture.exe, src/bin/Release/net35/VCGCapture.exe.config, README.md, LICENSE $d
+          Copy-Item docs/how-vcg-capture-was-built.md, docs/clap-test-2.png "$d/docs"
+          Compress-Archive "$d/*" "dist/VCGCapture-$v-portable.zip"
+          Push-Location dist
+          Get-FileHash VCGCapture-Setup.exe, "VCGCapture-$v-portable.zip" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content checksum.txt
+          Pop-Location
+
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          pre=""; case "$v" in 0.*) pre="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" $pre \
+            "dist/VCGCapture-Setup.exe#Installer" \
+            "dist/VCGCapture-$v-portable.zip#Portable version: unzip and run VCGCapture.exe" \
+            "dist/checksum.txt#SHA-256 of the files above" \
+            --title "VCG Capture $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md

@@ -1,0 +1,36 @@
+# Build and check VCG Capture on every push. This publishes nothing: the exe is
+# left as a workflow artifact to download and test by hand. Releases are made
+# by release.yml, and only from a version tag.
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests
+        shell: bash
+        run: bash tests/run.sh
+
+      - name: Build
+        run: dotnet build src -c Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vcg-capture-${{ github.sha }}
+          path: |
+            src/bin/Release/net35/VCGCapture.exe
+            src/bin/Release/net35/VCGCapture.exe.config
+          if-no-files-found: error
+          retention-days: 30
